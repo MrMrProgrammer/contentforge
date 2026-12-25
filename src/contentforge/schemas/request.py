@@ -11,3 +11,4 @@ class ArticleRequest(BaseModel):
     topic: str = Field(min_length=1)
     audience: str | None = None
     language: str = Field(default="en", min_length=2, max_length=16)
+    profile: str | None = None

@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from contentforge.schemas.article import ArticleDraft, ArticleOutline
+from contentforge.schemas.quality import ArticleQualityReport
 from contentforge.schemas.request import ArticleRequest
 from contentforge.schemas.research import ResearchReport
 from contentforge.schemas.review import ReviewReport
@@ -27,6 +28,8 @@ class WorkflowTraceEvent(BaseModel):
     attempt: int = Field(ge=1)
     outcome: Literal["completed", "failed"]
     duration_ms: float = Field(ge=0)
+    input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
     total_tokens: int = Field(default=0, ge=0)
     error_type: str | None = None
 
@@ -56,4 +59,7 @@ class ArticleWorkflowResult(BaseModel):
     agent_calls: int = Field(ge=1)
     research_passes: int = Field(ge=1)
     revision_passes: int = Field(ge=0)
+    total_input_tokens: int = Field(default=0, ge=0)
+    total_output_tokens: int = Field(default=0, ge=0)
     total_tokens: int = Field(ge=0)
+    quality: ArticleQualityReport

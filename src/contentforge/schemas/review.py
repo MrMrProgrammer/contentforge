@@ -20,6 +20,7 @@ class ReviewIssueCategory(StrEnum):
     COMPLETENESS = "completeness"
     CLARITY = "clarity"
     WRITING_QUALITY = "writing_quality"
+    SEO = "seo"
 
 
 class ReviewIssue(BaseModel):
@@ -45,3 +46,4 @@ class ReviewReport(BaseModel):
     factual_support_score: float = Field(ge=0.0, le=1.0)
     completeness_score: float = Field(ge=0.0, le=1.0)
     clarity_score: float = Field(ge=0.0, le=1.0)
+    seo_score: float | None = Field(default=None, ge=0.0, le=1.0)

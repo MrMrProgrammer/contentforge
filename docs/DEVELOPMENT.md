@@ -11,7 +11,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The project uses `pyproject.toml` as the single source for package and tool configuration. No external service, database, or API key is needed for the core checks. Install `.[openai]` alongside `.[dev]` to use the optional OpenAI SDK integration locally; its tests construct SDK models only and make no network calls. Article workflow integration tests use PydanticAI `TestModel` instances and an injected fake search capability. Optional checkpoint tests use LangGraph's in-memory saver and require no database. Keep local credentials outside tracked files and use environment variables or a secure configuration source for provider settings. Test custom endpoint forwarding with a fake or mocked integration so checks do not require a live provider.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The project uses `pyproject.toml` as the single source for package and tool configuration. No external service, database, or API key is needed for the core checks. Install `.[openai]`, `.[anthropic]`, or `.[search-tavily]` to use those optional SDK adapters locally; their constructor tests use fake credentials and make no network calls. Article workflow integration tests use PydanticAI `TestModel` instances and an injected fake search capability. Search-adapter tests use a fake async SDK client. Optional checkpoint tests use LangGraph's in-memory saver and require no database. Keep local credentials outside tracked files and use environment variables or a secure configuration source for provider settings. The complete fake-backed matrix runs in CI across Python 3.11–3.14.
 
 ## Quality commands
 
@@ -21,9 +21,11 @@ ruff format --check .
 ruff format .          # apply formatting
 mypy
 pytest
+python -m build
+python -m twine check dist/*
 ```
 
-Ruff enforces selected correctness and style rules and formats Python. Mypy runs in strict mode for the package. Pytest is configured to discover `tests/`, with pytest-asyncio in auto mode for future async tests. Run focused tests during development, then the full suite before submitting.
+Ruff enforces selected correctness and style rules and formats Python. Mypy runs in strict mode for the package. Pytest is configured to discover `tests/`, with pytest-asyncio in auto mode. Build commands create both wheel and source distributions and validate their metadata. Run focused tests during development, then the full suite before submitting.
 
 ## Engineering conventions
 

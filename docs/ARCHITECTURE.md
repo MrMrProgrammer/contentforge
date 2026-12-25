@@ -42,9 +42,17 @@ The Researcher receives an article request and explicitly provided research tool
 
 All handoffs use Pydantic models. Agents do not call each other. LangGraph invokes each node with the part of state it needs and merges the resulting updates into workflow state.
 
+## Content profiles and quality gate
+
+An article profile is named domain configuration for audience, tone, style, required and excluded topics, target length, and optional SEO requirements. Requests select a profile by name; the workflow passes that profile to research, planning, writing, and review while provider connection settings remain separate. The Writer can return SEO metadata on the draft.
+
+After every review, a deterministic evaluator checks evidence identifiers and section coverage, outline headings, profile topic and target-length requirements, and requested SEO metadata and keyword presence. The evaluator surfaces Reviewer-reported unsupported claims. Findings prevent approval and use the bounded revision or research routes. These checks validate contracts and stated requirements, not source truth, independence, or accurate interpretation.
+
+Research search is supplied through an async protocol. The optional Tavily adapter maps SDK results into the research source schema; host applications can inject another implementation. Its SDK extra is optional, and the core workflow/tests need no network access.
+
 ## Workflow and state
 
-The graph runs research, planning, writing, and review, then routes the validated review decision to finalization, targeted revision, focused additional research, or a bounded outcome. State retains the request, current artifacts, counters, budget accounting, and trace identifiers. Pydantic artifacts are encoded as JSON-compatible dictionaries in graph state and validated at node boundaries so LangGraph checkpoints can persist them. Nodes return focused updates rather than mutate hidden global state.
+The graph runs research, planning, writing, review, and quality evaluation, then routes the combined review and quality result to finalization, targeted revision, focused additional research, or a bounded outcome. State retains the request, selected profile, current artifacts, counters, budget accounting, and trace identifiers. Pydantic artifacts are encoded as JSON-compatible dictionaries in graph state and validated at node boundaries so LangGraph checkpoints can persist them. Nodes return focused updates rather than mutate hidden global state.
 
 Counters and execution budgets are explicit configuration. Every loop has a finite limit; exhausted limits produce a visible `budget_exhausted` result, never an implicit infinite retry. Agent calls are reserved in graph state before execution so a resumed failed call remains charged against the limit. Completed calls emit structured trace events, and failures log identifiers and exception metadata without prompt payloads. The detailed graph contract is in [WORKFLOW.md](WORKFLOW.md).
 
@@ -85,6 +93,13 @@ agents:
 `base_url` is configurable per provider instance. If omitted, use the selected integration's SDK default where that integration supports such a default. If supplied, pass it through the selected integration to the underlying SDK using that SDK's supported configuration; do not silently discard it or replace the SDK with a ContentForge HTTP client. This is how one SDK integration can target the official endpoint, compatible gateways, proxies, aggregators, and self-hosted services. A custom URL does not imply that the remote service implements every provider feature or is fully compatible.
 
 Do not assume every integration supports a configurable base URL or the OpenAI-compatible API shape. Capabilities and limitations must be documented per integration, including the accepted API/protocol, endpoint override behavior, required SDK extras, and any feature gaps. If an instance supplies `base_url` but its integration cannot apply endpoint overrides, reject that configuration clearly instead of ignoring it. Provider-specific SDK dependencies should remain optional where practical; use the SDK functionality rather than implementing a custom HTTP client or a second provider abstraction.
+
+| Integration | API / SDK path | Custom `base_url` | Optional extra | Compatibility notes |
+| --- | --- | --- | --- | --- |
+| `openai` | PydanticAI OpenAI model/provider | Supported and forwarded | `openai` | Uses the OpenAI API contract; a gateway or self-hosted endpoint must implement the features used by the agent. |
+| `anthropic` | PydanticAI Anthropic model/provider | Supported and forwarded | `anthropic` | Uses the Anthropic Messages API contract; an endpoint override does not make an OpenAI-compatible service compatible. |
+
+The adapters construct SDK-backed models but do not perform a request during construction. Provider-specific feature support and model availability remain properties of the configured service.
 
 Credentials and other sensitive connection values must be resolved from environment variables or an explicitly supplied secure configuration source. YAML `api_key` values must use a whole-value `${ENV_VAR}` placeholder; literal keys are rejected by the loader. Programmatic configuration may be supplied by a host secret manager. Example configuration must not contain real secrets. Avoid implicit process-environment access throughout agent/domain code: resolve secrets at the configuration boundary and inject the resulting provider instance configuration.
 

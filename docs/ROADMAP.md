@@ -52,20 +52,24 @@ Phases are sequential: each phase depends on acceptance of the preceding phase. 
 
 ## Phase 4 — Content Quality
 
+**Status:** Implemented with deterministic evidence, profile, and SEO checks and optional Tavily search support.
+
 **Objectives:** Improve evidence quality and adapt article outputs to intended publication needs.
 
 **Deliverables:** Stronger fact-checking and quality evaluation; SEO metadata/capabilities; article profiles; optional search tool integrations.
 
-**Acceptance criteria:** Quality criteria are documented and testable; external search is injected and optional; profile and SEO changes preserve core article contracts; evaluations identify limitations and evidence provenance.
+**Acceptance criteria:** Quality criteria are documented and testable; external search is injected and optional; profile and SEO changes preserve core article contracts; evaluations identify limitations and evidence provenance. Implemented checks validate evidence references, outline coverage, profile topics and target length, and requested SEO fields; they do not prove source truth or independence.
 
 **Dependencies:** Phase 3.
 
 ## Phase 5 — Production Readiness
 
+**Status:** In progress. OpenAI and Anthropic SDK adapters, multi-version CI, runnable examples, evaluation guidance, and a release checklist are implemented. A release remains blocked on the owner's license decision; no live provider calls or publication have been performed.
+
 **Objectives:** Prepare a stable, documented library release.
 
 **Deliverables:** Additional provider coverage; complete examples and user documentation; integration tests; performance and cost evaluation; packaging metadata and PyPI release process.
 
-**Acceptance criteria:** Supported provider paths and compatibility are documented; integration checks can run with controlled credentials or fakes; package artifacts install cleanly; release process includes versioning, changelog, and compatibility review.
+**Acceptance criteria:** Supported provider paths and compatibility are documented; integration checks can run with controlled credentials or fakes; package artifacts install cleanly; release process includes versioning, changelog, and compatibility review. CI covers Python 3.11–3.14 and all optional SDK extras, and produces validated wheel and source distributions. Release publication still requires a license decision and maintainer-controlled PyPI authorization.
 
 **Dependencies:** Phase 4.

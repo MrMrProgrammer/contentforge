@@ -15,3 +15,7 @@ class ProviderIntegrationError(ContentForgeError):
 
 class WorkflowBudgetExceeded(ContentForgeError):
     """Raised when an execution budget prevents a required agent call."""
+
+
+class SearchIntegrationError(ContentForgeError):
+    """Raised when an optional search SDK integration cannot be initialized."""

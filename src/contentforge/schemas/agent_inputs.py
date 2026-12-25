@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from contentforge.schemas.article import ArticleDraft, ArticleOutline
+from contentforge.schemas.profiles import ArticleProfile
 from contentforge.schemas.request import ArticleRequest
 from contentforge.schemas.research import ResearchReport
 
@@ -14,6 +15,7 @@ class ResearchInput(BaseModel):
 
     request: ArticleRequest
     focus_questions: tuple[str, ...] = ()
+    profile: ArticleProfile | None = None
 
 
 class PlanningInput(BaseModel):
@@ -23,6 +25,7 @@ class PlanningInput(BaseModel):
 
     request: ArticleRequest
     research: ResearchReport
+    profile: ArticleProfile | None = None
 
 
 class WritingInput(BaseModel):
@@ -33,6 +36,7 @@ class WritingInput(BaseModel):
     request: ArticleRequest
     outline: ArticleOutline
     research: ResearchReport
+    profile: ArticleProfile | None = None
     revision_notes: tuple[str, ...] = ()
 
 
@@ -45,3 +49,4 @@ class ReviewingInput(BaseModel):
     outline: ArticleOutline
     research: ResearchReport
     draft: ArticleDraft
+    profile: ArticleProfile | None = None

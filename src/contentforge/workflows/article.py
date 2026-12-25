@@ -19,12 +19,16 @@ from contentforge.agents.article_team import ArticleAgents
 from contentforge.agents.researcher import ResearchDependencies, ResearchSearch
 from contentforge.config import WorkflowBudget
 from contentforge.exceptions import WorkflowBudgetExceeded
+from contentforge.quality import evaluate_article_quality
 from contentforge.schemas import (
     ArticleDraft,
     ArticleOutline,
+    ArticleProfile,
+    ArticleQualityReport,
     ArticleRequest,
     ArticleWorkflowResult,
     PlanningInput,
+    QualityFindingCategory,
     ResearchInput,
     ResearchReport,
     ReviewingInput,
@@ -45,6 +49,7 @@ def build_article_workflow(
     budget: WorkflowBudget | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
     interrupt_before: Sequence[str] = (),
+    profile: ArticleProfile | None = None,
 ) -> CompiledStateGraph:
     """Compile the bounded graph with optional checkpoint and pause support."""
     execution_budget = budget or WorkflowBudget()
@@ -56,6 +61,7 @@ def build_article_workflow(
         agent_input = ResearchInput(
             request=ArticleRequest.model_validate(state["request"]),
             focus_questions=tuple(state.get("research_focus", [])),
+            profile=profile,
         )
         output, event = await _run_agent(
             agents.researcher,
@@ -79,6 +85,7 @@ def build_article_workflow(
         agent_input = PlanningInput(
             request=ArticleRequest.model_validate(state["request"]),
             research=ResearchReport.model_validate(state["research"]),
+            profile=profile,
         )
         output, event = await _run_agent(
             agents.planner,
@@ -97,6 +104,7 @@ def build_article_workflow(
             request=ArticleRequest.model_validate(state["request"]),
             outline=ArticleOutline.model_validate(state["outline"]),
             research=ResearchReport.model_validate(state["research"]),
+            profile=profile,
         )
         output, event = await _run_agent(
             agents.writer,
@@ -109,14 +117,17 @@ def build_article_workflow(
 
     async def revision_node(state: ArticleWorkflowState) -> dict[str, object]:
         review = ReviewReport.model_validate(state["review"])
+        quality = ArticleQualityReport.model_validate(state["quality"])
         revision_notes = tuple(
             [issue.description for issue in review.issues]
             + list(review.unsupported_claims)
+            + [finding.description for finding in quality.findings]
         )
         agent_input = WritingInput(
             request=ArticleRequest.model_validate(state["request"]),
             outline=ArticleOutline.model_validate(state["outline"]),
             research=ResearchReport.model_validate(state["research"]),
+            profile=profile,
             revision_notes=revision_notes,
         )
         output, event = await _run_agent(
@@ -138,6 +149,7 @@ def build_article_workflow(
             outline=ArticleOutline.model_validate(state["outline"]),
             research=ResearchReport.model_validate(state["research"]),
             draft=ArticleDraft.model_validate(state["draft"]),
+            profile=profile,
         )
         output, event = await _run_agent(
             agents.reviewer,
@@ -148,12 +160,32 @@ def build_article_workflow(
         )
         return {"review": cast(ReviewReport, output), **_execution_update(state, event)}
 
+    def quality_node(state: ArticleWorkflowState) -> dict[str, object]:
+        quality = evaluate_article_quality(
+            draft=ArticleDraft.model_validate(state["draft"]),
+            outline=ArticleOutline.model_validate(state["outline"]),
+            research=ResearchReport.model_validate(state["research"]),
+            review=ReviewReport.model_validate(state["review"]),
+            profile=profile,
+        )
+        return {"quality": quality.model_dump(mode="json")}
+
     def prepare_research_node(state: ArticleWorkflowState) -> dict[str, object]:
         review = ReviewReport.model_validate(state["review"])
         report = ResearchReport.model_validate(state["research"])
         focus = [*review.unsupported_claims]
         focus.extend(issue.description for issue in review.issues)
         focus.extend(report.unresolved_questions)
+        quality = ArticleQualityReport.model_validate(state["quality"])
+        focus.extend(
+            finding.description
+            for finding in quality.findings
+            if finding.category
+            in {
+                QualityFindingCategory.UNSUPPORTED_CLAIM,
+                QualityFindingCategory.UNKNOWN_EVIDENCE_REFERENCE,
+            }
+        )
         return {"research_focus": list(dict.fromkeys(focus))}
 
     def finalize_node(state: ArticleWorkflowState) -> dict[str, object]:
@@ -181,6 +213,7 @@ def build_article_workflow(
     graph.add_node("revision", revision_node)
     graph.add_node("reserve_review", reserve_agent_call)
     graph.add_node("review", review_node)
+    graph.add_node("quality", quality_node)
     graph.add_node("prepare_research", prepare_research_node)
     graph.add_node("finalize", finalize_node)
     graph.add_node("budget_exhausted", budget_exhausted_node)
@@ -194,9 +227,10 @@ def build_article_workflow(
     graph.add_edge("writing", "reserve_review")
     graph.add_edge("revision", "reserve_review")
     graph.add_edge("reserve_review", "review")
+    graph.add_edge("review", "quality")
     graph.add_edge("prepare_research", "reserve_research")
     graph.add_conditional_edges(
-        "review",
+        "quality",
         lambda state: _review_route(state, execution_budget),
         {
             "approved": "finalize",
@@ -222,23 +256,29 @@ async def generate_article(
     checkpointer: BaseCheckpointSaver | None = None,
     thread_id: str | None = None,
     trace_id: str | None = None,
+    profiles: Mapping[str, ArticleProfile] | None = None,
 ) -> ArticleWorkflowResult:
     """Run research, planning, writing, review, and bounded review routes."""
     execution_budget = budget or WorkflowBudget()
+    profile = _resolve_profile(request, profiles)
     run_config = _run_config(checkpointer, thread_id)
     graph = build_article_workflow(
         agents,
         search=search,
         budget=execution_budget,
         checkpointer=checkpointer,
+        profile=profile,
     )
     run_trace_id = trace_id or str(uuid4())
     initial_state: ArticleWorkflowState = {
         "request": request.model_dump(mode="json"),
+        "article_profile": profile.model_dump(mode="json") if profile else None,
         "workflow_budget": execution_budget.model_dump(mode="json"),
         "agent_calls": 0,
         "research_passes": 0,
         "revision_passes": 0,
+        "total_input_tokens": 0,
+        "total_output_tokens": 0,
         "total_tokens": 0,
         "trace_id": run_trace_id,
         "trace_events": [],
@@ -280,11 +320,18 @@ async def resume_article_workflow(
                 raise ValueError(
                     "Resuming requires the same workflow budget as the saved run."
                 )
+    saved_profile_data = channel_values.get("article_profile")
+    profile = (
+        ArticleProfile.model_validate(saved_profile_data)
+        if isinstance(saved_profile_data, dict)
+        else None
+    )
     graph = build_article_workflow(
         agents,
         search=search,
         budget=execution_budget,
         checkpointer=checkpointer,
+        profile=profile,
     )
     try:
         async with asyncio.timeout(execution_budget.workflow_timeout_seconds):
@@ -298,22 +345,43 @@ async def resume_article_workflow(
     return _result_from_state(result)
 
 
+def _resolve_profile(
+    request: ArticleRequest,
+    profiles: Mapping[str, ArticleProfile] | None,
+) -> ArticleProfile | None:
+    if request.profile is None:
+        return None
+    if profiles is None or request.profile not in profiles:
+        raise ValueError(f"Unknown article profile {request.profile!r}.")
+    profile = profiles[request.profile]
+    if profile.name != request.profile:
+        raise ValueError("The selected profile key must match its configured name.")
+    return profile
+
+
 def _review_route(
     state: ArticleWorkflowState,
     budget: WorkflowBudget,
 ) -> str:
     review = ReviewReport.model_validate(state["review"])
-    if review.decision.value == "approved":
+    quality = ArticleQualityReport.model_validate(state["quality"])
+    if review.decision.value == "approved" and not quality.findings:
         return "approved"
     if not _can_start_agent(state, budget):
         return "budget_exhausted"
-    if review.decision.value == "revise":
+    requires_more_research = any(
+        finding.category == QualityFindingCategory.UNKNOWN_EVIDENCE_REFERENCE
+        for finding in quality.findings
+    )
+    if review.decision.value == "research_more" or requires_more_research:
+        if state.get("research_passes", 0) < budget.max_research_passes:
+            return "research_more"
         if state.get("revision_passes", 0) < budget.max_revision_passes:
             return "revise"
         return "budget_exhausted"
-    if review.decision.value == "research_more":
-        if state.get("research_passes", 0) < budget.max_research_passes:
-            return "research_more"
+    if review.decision.value == "revise" or quality.findings:
+        if state.get("revision_passes", 0) < budget.max_revision_passes:
+            return "revise"
         return "budget_exhausted"
     return "budget_exhausted"
 
@@ -331,6 +399,9 @@ def _execution_update(
     event: WorkflowTraceEvent,
 ) -> dict[str, object]:
     return {
+        "total_input_tokens": state.get("total_input_tokens", 0) + event.input_tokens,
+        "total_output_tokens": state.get("total_output_tokens", 0)
+        + event.output_tokens,
         "total_tokens": state.get("total_tokens", 0) + event.total_tokens,
         "trace_events": [
             *state.get("trace_events", []),
@@ -391,11 +462,15 @@ async def _run_agent(
     elapsed_ms = (perf_counter() - start_time) * 1000
     usage = result.usage
     total_tokens = usage.total_tokens or 0
+    input_tokens = usage.input_tokens or 0
+    output_tokens = usage.output_tokens or 0
     event = WorkflowTraceEvent(
         node=node,
         attempt=attempt,
         outcome="completed",
         duration_ms=elapsed_ms,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
         total_tokens=total_tokens,
     )
     logger.info(
@@ -405,6 +480,8 @@ async def _run_agent(
             "contentforge_node": node,
             "contentforge_attempt": attempt,
             "contentforge_duration_ms": elapsed_ms,
+            "contentforge_input_tokens": input_tokens,
+            "contentforge_output_tokens": output_tokens,
             "contentforge_total_tokens": total_tokens,
         },
     )
@@ -435,12 +512,15 @@ def _result_from_state(state: Mapping[str, object]) -> ArticleWorkflowResult:
                 "outline",
                 "draft",
                 "review",
+                "quality",
                 "status",
                 "trace_id",
                 "trace_events",
                 "agent_calls",
                 "research_passes",
                 "revision_passes",
+                "total_input_tokens",
+                "total_output_tokens",
                 "total_tokens",
             )
         }

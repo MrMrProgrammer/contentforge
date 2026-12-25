@@ -1,0 +1,34 @@
+providers:
+  primary:
+    integration: openai
+    api_key: ${OPENAI_API_KEY}
+    # Replace with a gateway URL when using an OpenAI-compatible endpoint.
+    # base_url: https://llm.example.com/v1
+
+agents:
+  researcher:
+    provider: primary
+    model: replace-with-supported-model
+  planner:
+    provider: primary
+    model: replace-with-supported-model
+  writer:
+    provider: primary
+    model: replace-with-supported-model
+  reviewer:
+    provider: primary
+    model: replace-with-supported-model
+
+profiles:
+  public_guide:
+    name: public_guide
+    audience: General readers
+    tone: Clear and practical
+    required_topics: [maintenance]
+    target_word_count: 600
+
+workflow:
+  max_agent_calls: 12
+  max_research_passes: 2
+  max_revision_passes: 1
+  max_results_per_search: 5

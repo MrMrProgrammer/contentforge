@@ -110,3 +110,39 @@ These initial decisions describe the intended package architecture. They can be 
 **Consequences:** Multiple provider instances can share one integration while using different endpoints and credentials. Model names remain independently configurable per agent. An endpoint override does not promise that a remote API supports every feature or is fully OpenAI-compatible. Provider SDKs remain optional where practical; ContentForge should use SDK endpoint support rather than add a custom HTTP client or duplicate provider abstraction. Integrations without endpoint override support must state that limitation, and configuration that supplies an unsupported `base_url` must fail clearly rather than silently ignoring it.
 
 **Alternatives considered:** Assuming official SDK endpoints, which excludes gateways and self-hosted services; one provider configuration per agent, which duplicates connection settings and obscures shared instances; a ContentForge-owned HTTP client, which duplicates SDK functionality and provider behavior.
+
+## ADR-010: Quality checks are a deterministic gate after review
+
+**Status:** Accepted
+
+**Context:** Model review can identify unsupported claims and editorial problems, but structured contracts also allow repeatable checks for evidence identifiers, outline coverage, profile requirements, and requested SEO metadata. These checks should influence bounded workflow routing without suggesting that machine validation proves source accuracy.
+
+**Decision:** Run a deterministic quality evaluator after each Reviewer call. It validates draft evidence references against the research report, section evidence linkage, outline heading coverage, profile required/excluded topics and target length, and requested SEO fields and keyword presence. The evaluator surfaces Reviewer-reported unsupported claims. Any finding prevents approval and routes to bounded revision or, for unknown evidence identifiers, focused research. Reports explicitly represent only these checks and do not claim to prove truth, independence, or accurate interpretation of sources.
+
+**Consequences:** Quality rules are testable without an LLM or network. A selected profile is passed as domain configuration to relevant agents and persisted in workflow state so checkpoint resume keeps the same requirements. Search stays an injected capability; the optional Tavily adapter is an SDK-backed implementation. Host applications can supply other search implementations.
+
+**Alternatives considered:** Trusting only the Reviewer decision, which leaves detectable contract problems unguarded; adding a second LLM fact-checker, which adds cost and nondeterminism without establishing truth; implementing a ContentForge HTTP search client, which duplicates service SDK functionality.
+
+## ADR-011: Provider SDK adapters remain optional and explicit
+
+**Status:** Accepted
+
+**Context:** Production deployments need more than one provider API, while the core library should avoid forcing every SDK dependency on every consumer. Endpoint overrides and API compatibility also differ by provider.
+
+**Decision:** Provide explicit PydanticAI-backed OpenAI and Anthropic integrations as separate optional extras. Hosts pass integration instances into agent construction. Each adapter advertises custom `base_url` support and forwards the configured endpoint to its SDK provider. OpenAI-compatible behavior is not inferred for Anthropic or any other provider API.
+
+**Consequences:** Consumers install only the SDK extras they use. Fake integrations remain the default path for CI and deterministic workflow tests. Adding a provider requires a documented API/protocol contract, SDK extra, endpoint capability, and constructor tests.
+
+**Alternatives considered:** Installing every provider SDK as a core dependency; routing every integration through a custom HTTP client; assuming all providers expose an OpenAI-compatible API.
+
+## ADR-012: Cost rates are supplied by evaluation operators
+
+**Status:** Accepted
+
+**Context:** Provider pricing and cache/tool billing change over time, and some gateway or self-hosted endpoints use private rate cards. Embedding rates in a versioned library would create stale or misleading cost claims.
+
+**Decision:** Expose input and output token counts with workflow traces and document a cost estimation formula that uses a dated external rate card. ContentForge does not fetch prices or claim estimated costs are invoices.
+
+**Consequences:** Evaluations can compare model usage and estimate cost with transparent assumptions. Exact billing, cache rates, retries, and separate tool charges require provider-side records.
+
+**Alternatives considered:** Bundling a price catalog, which would become stale and would not cover private endpoints; omitting token detail, which would make cost evaluation harder; making network pricing lookups a runtime requirement.

@@ -16,8 +16,10 @@ from contentforge.config import (
 )
 from contentforge.integrations import ProviderIntegration
 from contentforge.schemas import (
+    ArticleProfile,
     ArticleRequest,
     ResearchSource,
+    SEORequirements,
     WorkflowStatus,
 )
 from contentforge.workflows import (
@@ -229,6 +231,12 @@ async def test_full_workflow_runs_with_fake_models(language, topic, outputs) -> 
     assert result.status == WorkflowStatus.APPROVED
     assert result.research.findings[0].source_ids == ("source-1",)
     assert result.agent_calls == 4
+    assert result.total_input_tokens == sum(
+        event.input_tokens for event in result.trace_events
+    )
+    assert result.total_output_tokens == sum(
+        event.output_tokens for event in result.trace_events
+    )
     assert [event.node for event in result.trace_events] == [
         "research",
         "planning",
@@ -297,6 +305,33 @@ async def test_call_budget_prevents_an_extra_revision() -> None:
     assert result.status == WorkflowStatus.BUDGET_EXHAUSTED
     assert result.agent_calls == 4
     assert result.revision_passes == 0
+
+
+@pytest.mark.asyncio
+async def test_profile_seo_requirements_block_approval_when_metadata_is_missing() -> (
+    None
+):
+    agents, search = _article_agents(ENGLISH_OUTPUTS)
+    profile = ArticleProfile(
+        name="search_guide",
+        audience="General readers",
+        seo=SEORequirements(primary_keyword="urban gardens"),
+    )
+
+    result = await generate_article(
+        ArticleRequest(topic="Urban gardens", profile="search_guide"),
+        agents=agents,
+        search=search,
+        profiles={"search_guide": profile},
+        budget=WorkflowBudget(max_revision_passes=0),
+    )
+
+    assert result.status == WorkflowStatus.BUDGET_EXHAUSTED
+    assert result.quality.seo.status.value == "needs_attention"
+    assert any(
+        finding.category.value == "seo_metadata_missing"
+        for finding in result.quality.findings
+    )
 
 
 @pytest.mark.asyncio

@@ -12,6 +12,14 @@ from contentforge.schemas.article import (
     DraftSection,
     OutlineSection,
 )
+from contentforge.schemas.profiles import ArticleProfile
+from contentforge.schemas.quality import (
+    ArticleQualityReport,
+    QualityFinding,
+    QualityFindingCategory,
+    QualityStatus,
+    SEOQualityReport,
+)
 from contentforge.schemas.request import ArticleRequest
 from contentforge.schemas.research import EvidenceItem, ResearchReport, ResearchSource
 from contentforge.schemas.review import (
@@ -20,6 +28,7 @@ from contentforge.schemas.review import (
     ReviewIssueCategory,
     ReviewReport,
 )
+from contentforge.schemas.seo import SEOMetadata, SEORequirements
 from contentforge.schemas.workflow import (
     ArticleWorkflowResult,
     WorkflowReceipt,
@@ -30,6 +39,8 @@ from contentforge.schemas.workflow import (
 __all__ = [
     "ArticleDraft",
     "ArticleOutline",
+    "ArticleProfile",
+    "ArticleQualityReport",
     "ArticleRequest",
     "ArticleWorkflowResult",
     "DraftSection",
@@ -39,11 +50,17 @@ __all__ = [
     "ResearchInput",
     "ResearchReport",
     "ResearchSource",
+    "QualityFinding",
+    "QualityFindingCategory",
+    "QualityStatus",
     "ReviewDecision",
     "ReviewIssue",
     "ReviewIssueCategory",
     "ReviewReport",
     "ReviewingInput",
+    "SEOQualityReport",
+    "SEORequirements",
+    "SEOMetadata",
     "WorkflowReceipt",
     "WorkflowStatus",
     "WorkflowTraceEvent",

@@ -17,7 +17,10 @@ These rules apply to every PydanticAI agent added to ContentForge.
 - Receive model configuration through the supported runtime/configuration boundary. Never hardcode provider credentials, endpoint URLs, or model names. YAML credentials must use environment placeholders or be injected through a host secure configuration source.
 - Select a named provider instance through agent configuration; keep the instance's connection settings separate from the agent's model name.
 - Do not assume the selected integration supports custom Base URLs or OpenAI-compatible APIs. Respect its documented capabilities; the configured instance `base_url` must reach the underlying SDK whenever that integration supports it. If endpoint overrides are unsupported, fail configuration validation clearly instead of silently ignoring the URL.
+- Keep provider integrations SDK-backed and separately installable. Document the provider API contract, endpoint override behavior, SDK extra, and compatibility gaps; never infer protocol compatibility from the presence of a `base_url`.
 - Respect per-call and whole-workflow budgets, including timeouts and finite attempt limits. Tool/network budgets must be explicit where applicable.
+- Follow the selected article profile and preserve its audience, tone, style, topic, length, and SEO requirements where the agent role applies. Writers should return SEO metadata when the selected profile requests it.
+- Attach only evidence identifiers present in the supplied research. The deterministic quality gate checks references and coverage but cannot validate whether cited sources are true or independent.
 - Make failures and retries observable with appropriate exceptions, structured results, and standard logging/trace metadata. Never silently convert a failure into success-shaped content.
 
 ## Adding an agent

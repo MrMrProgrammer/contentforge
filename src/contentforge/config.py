@@ -19,6 +19,7 @@ from pydantic import (
 )
 
 from contentforge.exceptions import ConfigurationError
+from contentforge.schemas.profiles import ArticleProfile
 
 _ENV_PATTERN = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 
@@ -66,6 +67,7 @@ class ContentForgeConfig(BaseModel):
 
     providers: dict[str, ProviderInstanceConfig]
     agents: dict[str, AgentConfig]
+    profiles: dict[str, ArticleProfile] = Field(default_factory=dict)
     workflow: WorkflowBudget = Field(default_factory=WorkflowBudget)
 
     @model_validator(mode="after")
@@ -76,6 +78,12 @@ class ContentForgeConfig(BaseModel):
                 raise ValueError(
                     f"Agent {agent_name!r} references unknown provider instance "
                     f"{agent.provider!r}."
+                )
+        for profile_key, profile in self.profiles.items():
+            if profile_key != profile.name:
+                raise ValueError(
+                    f"Article profile key {profile_key!r} must match its name "
+                    f"{profile.name!r}."
                 )
         return self
 

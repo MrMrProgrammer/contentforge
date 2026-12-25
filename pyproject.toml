@@ -11,12 +11,13 @@ requires-python = ">=3.11"
 authors = [{ name = "ContentForge contributors" }]
 keywords = ["agentic-ai", "article-generation", "pydanticai", "langgraph"]
 classifiers = [
-  "Development Status :: 1 - Planning",
+  "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
@@ -26,14 +27,25 @@ dependencies = [
   "PyYAML>=6,<7",
 ]
 
+[project.urls]
+Homepage = "http://mrmrprogrammer.ir/"
+Repository = "https://github.com/MrMrProgrammer/contentforge"
+Documentation = "https://github.com/MrMrProgrammer/contentforge/tree/main/docs"
+Issues = "https://github.com/MrMrProgrammer/contentforge/issues"
+Changelog = "https://github.com/MrMrProgrammer/contentforge/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 openai = ["pydantic-ai-slim[openai]>=2.84.0,<3"]
+anthropic = ["pydantic-ai-slim[anthropic]>=2.84.0,<3"]
+search-tavily = ["tavily-python>=0.8.5,<1"]
 dev = [
+  "build>=1.2,<2",
   "mypy>=1.19,<2",
   "types-PyYAML>=6,<7",
   "pytest>=9,<10",
   "pytest-asyncio>=1.5,<2",
   "ruff>=0.17.8,<1",
+  "twine>=7,<8",
 ]
 
 [tool.hatch.build.targets.wheel]

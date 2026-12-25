@@ -61,6 +61,42 @@ class OpenAIIntegration:
         return OpenAIChatModel(model_name, provider=sdk_provider)
 
 
+class AnthropicIntegration:
+    """PydanticAI Anthropic integration with per-instance endpoint support."""
+
+    name = "anthropic"
+    supports_custom_base_url = True
+
+    def create_model(
+        self,
+        *,
+        provider: ProviderInstanceConfig,
+        model_name: str,
+    ) -> Model:
+        """Create an Anthropic model without making its SDK a core dependency."""
+        try:
+            from pydantic_ai.models.anthropic import AnthropicModel
+            from pydantic_ai.providers.anthropic import AnthropicProvider
+        except ImportError as exc:
+            raise ProviderIntegrationError(
+                "Anthropic integration requires the optional 'anthropic' extra: "
+                "install contentforge[anthropic]."
+            ) from exc
+
+        if provider.api_key is None:
+            raise ProviderIntegrationError(
+                "Anthropic integration requires an api_key resolved from environment "
+                "or a secure configuration source."
+            )
+        provider_kwargs: dict[str, str] = {
+            "api_key": provider.api_key.get_secret_value()
+        }
+        if provider.base_url is not None:
+            provider_kwargs["base_url"] = str(provider.base_url)
+        sdk_provider = AnthropicProvider(**provider_kwargs)
+        return AnthropicModel(model_name, provider=sdk_provider)
+
+
 def create_model(
     *,
     provider: ProviderInstanceConfig,

@@ -15,6 +15,7 @@ class ResearchSource(BaseModel):
     url: AnyHttpUrl
     publisher: str | None = None
     published_at: str | None = None
+    snippet: str | None = Field(default=None, max_length=6000)
 
 
 class EvidenceItem(BaseModel):

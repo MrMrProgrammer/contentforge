@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from contentforge.schemas.seo import SEOMetadata
+
 
 class OutlineSection(BaseModel):
     """One planned article section and its evidence needs."""
@@ -46,3 +48,4 @@ class ArticleDraft(BaseModel):
     introduction: str = Field(min_length=1)
     sections: tuple[DraftSection, ...] = Field(min_length=1)
     conclusion: str = Field(min_length=1)
+    seo_metadata: SEOMetadata | None = None
