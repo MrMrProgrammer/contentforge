@@ -1,7 +1,20 @@
-"""ContentForge article generation package.
+"""ContentForge article generation package foundation."""
 
-The public API is not yet implemented; this module intentionally exports no
-runtime functionality during the foundation phase.
-"""
+from contentforge.config import (
+    AgentConfig,
+    ContentForgeConfig,
+    ProviderInstanceConfig,
+    load_config,
+)
+from contentforge.schemas import ArticleRequest, WorkflowReceipt
 
 __version__ = "0.1.0"
+
+__all__ = [
+    "AgentConfig",
+    "ArticleRequest",
+    "ContentForgeConfig",
+    "ProviderInstanceConfig",
+    "WorkflowReceipt",
+    "load_config",
+]

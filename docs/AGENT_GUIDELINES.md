@@ -14,7 +14,7 @@ These rules apply to every PydanticAI agent added to ContentForge.
 
 - Use PydanticAI's native `Agent` abstraction; do not create a custom `BaseAgent` without a demonstrated requirement.
 - Supply tools and dependencies explicitly. Do not silently discover tools from global state.
-- Receive model configuration through the supported runtime/configuration boundary. Never hardcode provider credentials, endpoint URLs, or model names.
+- Receive model configuration through the supported runtime/configuration boundary. Never hardcode provider credentials, endpoint URLs, or model names. YAML credentials must use environment placeholders or be injected through a host secure configuration source.
 - Select a named provider instance through agent configuration; keep the instance's connection settings separate from the agent's model name.
 - Do not assume the selected integration supports custom Base URLs or OpenAI-compatible APIs. Respect its documented capabilities; the configured instance `base_url` must reach the underlying SDK whenever that integration supports it. If endpoint overrides are unsupported, fail configuration validation clearly instead of silently ignoring the URL.
 - Respect per-call and whole-workflow budgets, including timeouts and finite attempt limits. Tool/network budgets must be explicit where applicable.

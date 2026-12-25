@@ -14,11 +14,13 @@ Phases are sequential: each phase depends on acceptance of the preceding phase. 
 
 ## Phase 1 — Core Integration
 
+**Status:** Implemented as the current core integration scaffold.
+
 **Objectives:** Establish safe contracts and a runnable technical path through the selected frameworks.
 
 **Deliverables:** Pydantic request and result schemas; validated YAML configuration with separate provider integrations, named provider instances, and agent model settings; PydanticAI model/agent setup with explicit injection; per-instance `base_url` forwarding through SDK-supported integrations; LangGraph state and minimal workflow wiring; fake/mock model strategy; first executable workflow skeleton.
 
-**Acceptance criteria:** A deterministic test can execute the graph without credentials or network access; invalid config and structured data fail clearly; framework responsibilities remain separated; runtime configuration has no hardcoded model name; custom endpoint values are preserved for integrations that support them; unsupported endpoint/protocol capabilities are documented; tests confirm default endpoint behavior and custom URL forwarding without live credentials.
+**Acceptance criteria:** A deterministic test executes the graph without credentials or network access; invalid config and structured data fail clearly; framework responsibilities remain separated; runtime configuration has no hardcoded model name; custom endpoint values are preserved for integrations that support them; unsupported endpoint/protocol capabilities are rejected or documented; tests cover default endpoint behavior and custom URL forwarding without live credentials; YAML rejects literal API keys and reports missing environment variables clearly. The initial implementation satisfies these criteria for its OpenAI integration and fake integration boundary.
 
 **Dependencies:** Phase 0.
 

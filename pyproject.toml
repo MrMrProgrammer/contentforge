@@ -23,11 +23,14 @@ dependencies = [
   "langgraph>=1.3.6,<2",
   "pydantic>=2.13.4,<3",
   "pydantic-ai-slim>=2.84.0,<3",
+  "PyYAML>=6,<7",
 ]
 
 [project.optional-dependencies]
+openai = ["pydantic-ai-slim[openai]>=2.84.0,<3"]
 dev = [
   "mypy>=1.19,<2",
+  "types-PyYAML>=6,<7",
   "pytest>=9,<10",
   "pytest-asyncio>=1.5,<2",
   "ruff>=0.17.8,<1",
@@ -52,9 +55,17 @@ indent-style = "space"
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.mypy]
 python_version = "3.11"
+follow_imports = "skip"
 strict = true
 mypy_path = "src"
 packages = ["contentforge"]
+
+# Third-party framework stubs can target newer Python syntax than this package
+# supports; type-check project code and Pydantic models without traversing them.
+[[tool.mypy.overrides]]
+module = ["pydantic", "pydantic.*", "pydantic_core", "pydantic_core.*"]
+follow_imports = "normal"

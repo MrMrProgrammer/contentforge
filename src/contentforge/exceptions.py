@@ -1,0 +1,13 @@
+"""Package exceptions exposed by ContentForge."""
+
+
+class ContentForgeError(Exception):
+    """Base exception for ContentForge errors."""
+
+
+class ConfigurationError(ContentForgeError):
+    """Raised when configuration cannot be loaded or resolved."""
+
+
+class ProviderIntegrationError(ContentForgeError):
+    """Raised when an integration cannot construct the requested model."""

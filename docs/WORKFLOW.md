@@ -2,7 +2,7 @@
 
 ## Graph shape
 
-LangGraph owns execution of the initial graph. Each agent is invoked by its corresponding workflow node through PydanticAI; agents do not invoke one another. Pydantic schemas define each node's input/output boundary.
+LangGraph owns workflow execution. In the planned article graph, agent nodes invoke PydanticAI agents and agents do not invoke one another. Pydantic schemas define each node's input/output boundary. The current Phase 1 skeleton only validates and prepares the request.
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
     Limited --> End
 ```
 
-The diagram describes planned behavior. It is not implemented in the current foundation.
+The diagram describes the planned article-generation graph. The current Phase 1 implementation has only a `prepare_request` node that validates the request and returns a `prepared` receipt; it does not run agents or generate an article.
 
 ## Nodes and responsibilities
 

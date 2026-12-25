@@ -54,13 +54,13 @@ When `base_url` is omitted, the selected integration should use its SDK's defaul
 
 - Python 3.11+
 - PydanticAI, LangGraph, and Pydantic v2
-- YAML configuration validated with Pydantic (planned)
+- YAML configuration parsed and validated with Pydantic v2
 - Async-first APIs; standard-library logging
 - pytest, pytest-asyncio, Ruff, and mypy for development
 
 ## Status
 
-**Project foundation.** This repository currently contains documentation and packaging scaffolding only. Article agents, LLM calls, schemas, configuration loading, and executable workflows are not implemented yet.
+**Core integration scaffold.** The package now includes initial request/workflow schemas, validated YAML configuration, explicit PydanticAI model/agent construction, and a one-node LangGraph workflow skeleton. The researcher, planner, writer, and reviewer agents and article-generation behavior are not implemented yet.
 
 ## Planned usage
 

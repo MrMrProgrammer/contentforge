@@ -11,7 +11,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The project uses `pyproject.toml` as the single source for package and tool configuration. No external service, database, or API key is needed for the foundation checks. When provider configuration is implemented, keep local credentials outside tracked files and use environment variables or a secure configuration source. Test custom endpoint forwarding with a fake or mocked integration so checks do not require a live provider.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The project uses `pyproject.toml` as the single source for package and tool configuration. No external service, database, or API key is needed for the core checks. Install `.[openai]` to exercise the optional OpenAI SDK integration locally; its tests construct SDK models only and make no network calls. Keep local credentials outside tracked files and use environment variables or a secure configuration source for provider settings. Test custom endpoint forwarding with a fake or mocked integration so checks do not require a live provider.
 
 ## Quality commands
 
