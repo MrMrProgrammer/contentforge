@@ -74,3 +74,18 @@ def test_load_config_rejects_literal_api_key_in_yaml(tmp_path) -> None:
 
     with pytest.raises(ConfigurationError, match="placeholder for api_key"):
         load_config(path, environ={})
+
+
+def test_workflow_budgets_are_loaded_from_yaml(tmp_path) -> None:
+    path = tmp_path / "contentforge.yaml"
+    path.write_text(
+        "providers: {gateway: {integration: openai, api_key: '${API_KEY}'}}\n"
+        "agents: {writer: {provider: gateway, model: test-model}}\n"
+        "workflow: {max_agent_calls: 8, max_revision_passes: 3}\n",
+        encoding="utf-8",
+    )
+
+    config = load_config(path, environ={"API_KEY": "test-key"})
+
+    assert config.workflow.max_agent_calls == 8
+    assert config.workflow.max_revision_passes == 3

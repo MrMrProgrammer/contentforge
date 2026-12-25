@@ -13,7 +13,7 @@ ContentForge is an extensible Python package for producing researched, structure
 
 PydanticAI will run the specialized agents and validate their outputs. LangGraph will manage workflow state, node transitions, conditional routing, bounded retry/revision cycles, and checkpoint integration. Pydantic v2 models will define requests, agent contracts, article data, and validated configuration. Provider integrations describe SDK/API compatibility; named provider instances hold connection settings such as credentials and `base_url`. Multiple instances may use the same integration with different endpoints. ContentForge will own article-domain behavior; it will not duplicate framework features.
 
-The implemented workflow is Research → Planning → Writing → Review. The Reviewer returns an `approved`, `revise`, or `research_more` recommendation, but the current linear graph returns that review without routing or retrying. Phase 3 adds bounded conditional routing; LangGraph, not an LLM-based orchestrator agent, will make those routing decisions.
+The workflow is Research → Planning → Writing → Review. Reviewer decisions route to approval, targeted revision, or focused additional research, subject to finite budgets. LangGraph makes routing decisions; there is no LLM-based orchestrator agent.
 
 ## Provider endpoints
 
@@ -48,7 +48,20 @@ agents:
     model: some-model-name
 ```
 
-When `base_url` is omitted, the selected integration should use its SDK's default endpoint where supported. When provided, a custom URL must be passed through that integration to the underlying SDK. Support for custom URLs and OpenAI-compatible APIs varies by integration; see [Architecture](docs/ARCHITECTURE.md) for the compatibility rule. Credentials must resolve from environment variables or another secure source and must never be committed.
+When `base_url` is omitted, the selected integration should use its SDK's default endpoint where supported. When provided, a custom URL must be passed through that integration to the underlying SDK. Support for custom URLs and OpenAI-compatible APIs varies by integration; see [Architecture](docs/ARCHITECTURE.md) for the compatibility rule. Credentials must resolve from environment variables or another secure source and must never be committed. Workflow limits can be configured independently:
+
+```yaml
+workflow:
+  max_agent_calls: 16
+  max_research_passes: 2
+  max_revision_passes: 2
+  max_tool_calls_per_agent: 5
+  max_results_per_search: 10
+  per_agent_timeout_seconds: 120
+  workflow_timeout_seconds: 600
+```
+
+`load_config` validates these values. Pass `config.workflow` to `generate_article` to use them.
 
 ## Technology
 
@@ -60,7 +73,7 @@ When `base_url` is omitted, the selected integration should use its SDK's defaul
 
 ## Status
 
-**Article generation foundation.** The package now includes validated request, research, outline, draft, and review contracts; four PydanticAI role agents; YAML provider configuration; an injected research-search capability; and a linear LangGraph workflow through review. Agent instructions support English and Persian. Conditional review routing, revision/research loops, and built-in search integrations are not implemented yet.
+**Article generation foundation.** The package includes validated request, research, outline, draft, and review contracts; four PydanticAI agents; provider-instance YAML configuration; an injected research-search capability; and a bounded LangGraph workflow with conditional review routing. English and Persian flows are covered by fake-model tests. Checkpointing is optional. Built-in search integrations and human review policy are not implemented.
 
 ## Planned usage
 

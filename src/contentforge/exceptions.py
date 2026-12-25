@@ -11,3 +11,7 @@ class ConfigurationError(ContentForgeError):
 
 class ProviderIntegrationError(ContentForgeError):
     """Raised when an integration cannot construct the requested model."""
+
+
+class WorkflowBudgetExceeded(ContentForgeError):
+    """Raised when an execution budget prevents a required agent call."""

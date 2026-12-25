@@ -20,7 +20,12 @@ from contentforge.schemas.review import (
     ReviewIssueCategory,
     ReviewReport,
 )
-from contentforge.schemas.workflow import ArticleWorkflowResult, WorkflowReceipt
+from contentforge.schemas.workflow import (
+    ArticleWorkflowResult,
+    WorkflowReceipt,
+    WorkflowStatus,
+    WorkflowTraceEvent,
+)
 
 __all__ = [
     "ArticleDraft",
@@ -40,5 +45,7 @@ __all__ = [
     "ReviewReport",
     "ReviewingInput",
     "WorkflowReceipt",
+    "WorkflowStatus",
+    "WorkflowTraceEvent",
     "WritingInput",
 ]

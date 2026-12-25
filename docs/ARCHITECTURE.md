@@ -44,9 +44,9 @@ All handoffs use Pydantic models. Agents do not call each other. LangGraph invok
 
 ## Workflow and state
 
-The implemented graph runs research, planning, writing, and review in a fixed sequence. The Reviewer returns a decision, but the Phase 2 graph returns that report without conditional routing. Phase 3 will route to finalization, targeted revision, or bounded additional research. State should retain the request, current research report, outline, draft, latest review, counters, budget accounting, and trace identifiers required for the run. Nodes should return focused updates rather than mutate hidden global state.
+The graph runs research, planning, writing, and review, then routes the validated review decision to finalization, targeted revision, focused additional research, or a bounded outcome. State retains the request, current artifacts, counters, budget accounting, and trace identifiers. Pydantic artifacts are encoded as JSON-compatible dictionaries in graph state and validated at node boundaries so LangGraph checkpoints can persist them. Nodes return focused updates rather than mutate hidden global state.
 
-Counters and execution budgets are explicit configuration. Every loop has a finite limit; exhausted limits produce a visible terminal outcome or an explicit failure, never an implicit infinite retry. The detailed graph contract is in [WORKFLOW.md](WORKFLOW.md).
+Counters and execution budgets are explicit configuration. Every loop has a finite limit; exhausted limits produce a visible `budget_exhausted` result, never an implicit infinite retry. Agent calls are reserved in graph state before execution so a resumed failed call remains charged against the limit. Completed calls emit structured trace events, and failures log identifiers and exception metadata without prompt payloads. The detailed graph contract is in [WORKFLOW.md](WORKFLOW.md).
 
 ## Provider integrations, instances, and agent configuration
 
@@ -92,7 +92,7 @@ Agents must not hardcode a provider, model name, endpoint, or credential. Their 
 
 ## Configuration
 
-User-facing YAML configuration is parsed at the boundary and validated into Pydantic v2 settings/domain models by the initial `load_config` helper. Provider connection settings (integration, credentials, `base_url`, and integration-specific options) are separate from agent settings (provider instance reference and model name). Configuration loading and validation belong in the configuration layer; business decisions stay in domain services and workflow nodes. The implemented initial configuration resolves whole-value `${ENV_VAR}` placeholders at load time; the example is illustrative and not a stable public configuration contract yet.
+User-facing YAML configuration is parsed at the boundary and validated into Pydantic v2 settings/domain models by the `load_config` helper. Its `workflow` section validates finite call, loop, tool-call, result-count, token, and time budgets. Provider connection settings (integration, credentials, `base_url`, and integration-specific options) are separate from agent settings (provider instance reference and model name). Configuration loading and validation belong in the configuration layer; business decisions stay in domain services and workflow nodes. The implemented initial configuration resolves whole-value `${ENV_VAR}` placeholders at load time; the example is illustrative and not a stable public configuration contract yet.
 
 ## Persistence boundary
 

@@ -28,23 +28,25 @@ Phases are sequential: each phase depends on acceptance of the preceding phase. 
 
 ## Phase 2 — Article Generation
 
-**Status:** Implemented with a linear workflow and injected research search capability; review recommendations are returned without routing.
+**Status:** Implemented; its four agents and contracts form the current workflow path.
 
 **Objectives:** Deliver the first useful end-to-end article flow.
 
 **Deliverables:** Researcher, Planner, Writer, and Reviewer agents; validated research, outline, draft, and review contracts; English and Persian content handling; initial article outputs.
 
-**Acceptance criteria:** An injected fake provider exercises the complete flow; outputs satisfy schemas; each agent has one documented responsibility; English and Persian language instructions are included; evidence references and unsupported claims are represented explicitly. The initial implementation satisfies these criteria; review routing and loops remain in Phase 3.
+**Acceptance criteria:** An injected fake provider exercises the complete flow; outputs satisfy schemas; each agent has one documented responsibility; English and Persian language instructions are included; evidence references and unsupported claims are represented explicitly. The initial implementation satisfies these criteria; review routing and bounded loops were implemented in Phase 3.
 
 **Dependencies:** Phase 1.
 
 ## Phase 3 — Agentic Capabilities
 
+**Status:** Implemented with bounded review routes, optional checkpointing, and execution tracing.
+
 **Objectives:** Make workflow decisions bounded, resumable, and inspectable.
 
-**Deliverables:** Conditional review routing; bounded research retry and targeted revision; configurable execution budgets; optional LangGraph checkpointing; workflow/agent tracing.
+**Deliverables:** Conditional review routing; bounded research-more and targeted revision loops; configurable call, token, tool, search-result, and time budgets; optional LangGraph checkpointing and resume; workflow/agent tracing.
 
-**Acceptance criteria:** Approval, revision, research-more, exhaustion, and failure paths have deterministic tests; loops stop at configured limits; checkpointing remains optional; traces expose node and attempt outcomes without leaking secrets.
+**Acceptance criteria:** Approval, revision, research-more, exhaustion, and failure paths have deterministic tests; loops stop at configured limits; checkpointing remains optional and a paused run resumes with the saved budget; traces expose node and attempt outcomes without leaking secrets. The current implementation satisfies these criteria for fake models and an in-memory checkpointer.
 
 **Dependencies:** Phase 2.
 

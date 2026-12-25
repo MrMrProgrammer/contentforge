@@ -20,16 +20,23 @@ class ResearchSearch(Protocol):
 class ResearchDependencies:
     """Dependencies available only to the Researcher agent."""
 
-    def __init__(self, search: ResearchSearch) -> None:
+    def __init__(
+        self,
+        search: ResearchSearch,
+        *,
+        max_results_per_search: int = 10,
+    ) -> None:
         self.search = search
+        self.max_results_per_search = max_results_per_search
 
 
 _BASE_INSTRUCTIONS = """You are the Researcher for ContentForge.
 Research the topic using the provided search tool. Return a structured report with
 source metadata, evidence-backed findings, and unresolved questions. Do not invent
 sources, URLs, or evidence. If evidence is weak or unavailable, state that in
-limitations and unresolved_questions. Follow the language requested in the input
-for findings and report text while retaining source titles as published."""
+limitations and unresolved_questions. Address any provided focus questions, and follow
+the language requested in the input for findings and report text while retaining
+source titles as published."""
 
 
 def build_researcher_agent(
@@ -52,9 +59,8 @@ def build_researcher_agent(
         limit: int = 5,
     ) -> list[ResearchSource]:
         """Search the explicitly injected source provider."""
-        return cast(
-            list[ResearchSource],
-            await ctx.deps.search.search(query, limit=limit),
-        )
+        bounded_limit = min(max(limit, 1), ctx.deps.max_results_per_search)
+        results = await ctx.deps.search.search(query, limit=bounded_limit)
+        return cast(list[ResearchSource], results[:bounded_limit])
 
     return agent

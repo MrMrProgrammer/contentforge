@@ -43,6 +43,22 @@ class AgentConfig(BaseModel):
     instructions: str = ""
 
 
+class WorkflowBudget(BaseModel):
+    """Finite execution limits for one article workflow run."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    max_agent_calls: int = Field(default=16, ge=4)
+    max_research_passes: int = Field(default=2, ge=1)
+    max_revision_passes: int = Field(default=2, ge=0)
+    max_requests_per_agent: int = Field(default=4, ge=1)
+    max_tool_calls_per_agent: int = Field(default=5, ge=1)
+    max_results_per_search: int = Field(default=10, ge=1, le=100)
+    max_total_tokens: int | None = Field(default=None, gt=0)
+    per_agent_timeout_seconds: float = Field(default=120.0, gt=0)
+    workflow_timeout_seconds: float = Field(default=600.0, gt=0)
+
+
 class ContentForgeConfig(BaseModel):
     """Validated package configuration with distinct provider and agent settings."""
 
@@ -50,6 +66,7 @@ class ContentForgeConfig(BaseModel):
 
     providers: dict[str, ProviderInstanceConfig]
     agents: dict[str, AgentConfig]
+    workflow: WorkflowBudget = Field(default_factory=WorkflowBudget)
 
     @model_validator(mode="after")
     def validate_provider_references(self) -> ContentForgeConfig:

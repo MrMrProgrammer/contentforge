@@ -15,6 +15,7 @@ __all__ = [
     "ArticleRequest",
     "ContentForgeConfig",
     "ProviderInstanceConfig",
+    "WorkflowBudget",
     "WorkflowReceipt",
     "load_config",
 ]

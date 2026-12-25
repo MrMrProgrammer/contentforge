@@ -13,6 +13,7 @@ class ResearchInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     request: ArticleRequest
+    focus_questions: tuple[str, ...] = ()
 
 
 class PlanningInput(BaseModel):

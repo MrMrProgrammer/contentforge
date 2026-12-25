@@ -2,56 +2,65 @@
 
 ## Graph shape
 
-LangGraph owns workflow execution. Each agent node invokes its PydanticAI agent and agents do not invoke one another. Pydantic schemas define each node's input/output boundary. The current graph executes the fixed Research → Planning → Writing → Review path.
+LangGraph owns workflow execution and routing. Each agent node calls its PydanticAI agent and agents do not invoke one another. Pydantic models define agent inputs and outputs. The graph is fixed through the first review and then routes according to the validated `ReviewReport.decision`.
 
 ```mermaid
 flowchart TD
-    Start([Start]) --> Research[Researcher node]
-    Research --> Plan[Planner node]
-    Plan --> Write[Writer node]
-    Write --> Review[Reviewer node]
-    Review -->|approved| Finalize[Finalize article]
-    Review -->|revise and budget remains| Revise[Writer revision node]
-    Revise --> Review
-    Review -->|research_more and budget remains| ResearchAgain[Research node with open questions]
-    ResearchAgain --> Plan
-    Review -->|limit reached| Limited[Return bounded outcome]
+    Start([Start]) --> Research[Researcher]
+    Research --> Plan[Planner]
+    Plan --> Write[Writer]
+    Write --> Review[Reviewer]
+    Review -->|approved| Finalize[Return approved result]
+    Review -->|revise and budget remains| Revision[Targeted Writer revision]
+    Revision --> Review
+    Review -->|research_more and budget remains| Focus[Prepare open questions]
+    Focus --> Research
+    Review -->|loop or call budget exhausted| Limited[Return bounded outcome]
     Finalize --> End([End])
     Limited --> End
 ```
 
-The straight-through path is implemented. The review decision branches in the diagram are planned for Phase 3; in Phase 2 the graph returns the review report without routing, retrying, or revising.
+The revision path carries the review issues and unsupported claims to the Writer. The research-more path focuses the next Researcher call on unresolved questions, unsupported claims, and review issues. Exhaustion returns the latest artifacts with `WorkflowStatus.BUDGET_EXHAUSTED`; it never marks a draft approved.
 
 ## Nodes and responsibilities
 
-- **Research:** gather relevant sources and evidence through explicitly supplied tools; identify gaps. Return a structured `ResearchReport`.
-- **Planning:** combine the request and research report into a structured `ArticleOutline` with audience, objective, and section intent.
-- **Writing:** produce an `ArticleDraft` grounded in the outline and evidence. A revision call receives the review findings and revises targeted content.
-- **Review:** evaluate factual support, completeness, clarity, and writing quality. Return a `ReviewReport` and one of `approved`, `revise`, or `research_more`.
-- **Workflow result (Phase 2):** return the request, research report, outline, draft, and review report. A `revise` or `research_more` decision remains a recommendation and does not cause a loop yet. A finalization node that only exposes an approved draft is planned with Phase 3 routing.
+- **Research:** call the Researcher with the request and optional focus questions. Search is an explicitly injected async capability. Return a validated `ResearchReport` with sources, evidence, uncertainty, and limitations.
+- **Planning:** call the Planner with the request and current research report. Return an audience-aware `ArticleOutline` that refers to evidence identifiers.
+- **Writing:** call the Writer with request, outline, and research. Return an `ArticleDraft` with evidence identifiers on sections.
+- **Revision:** call the same Writer role with the current outline and evidence plus concrete review issues and unsupported claims. This is a separate graph node, not an agent-to-agent call.
+- **Review:** call the Reviewer with request, outline, research, and draft. Return support/completeness/clarity scores, issues, unsupported claims, and `approved`, `revise`, or `research_more`.
+- **Finalize:** set the workflow status to approved and return the artifacts.
+- **Budget exhausted:** return the current artifacts and latest review with a non-approved terminal status.
 
 ## State and transitions
 
-Current workflow state contains the request, research report, outline, draft, and review. Future state should add research/revision counters, budget usage/remaining limits, and trace/run identifiers as Phase 3 capabilities are implemented. Keep updates explicit and serializable when checkpointing is enabled. Nodes receive only the fields they require.
+State includes the request, latest research report, outline, draft, review, focus questions, agent-call/research/revision counters, total reported tokens, trace identifier, and trace events. Schema instances are encoded as JSON-compatible dictionaries in graph state and revalidated when a node consumes them. This keeps checkpoints portable and avoids serializing live Pydantic objects.
 
-The fixed forward path is Research → Planning → Writing → Review. Review determines the next edge:
+Each agent invocation passes through a reservation node first. The reservation counts the call before model execution, so a failed node that resumes from a checkpoint still consumes its budget. The main path is Research → Planning → Writing → Review. Review routes as follows:
 
 - `approved` routes to finalization.
-- `revise` routes to targeted writing revision and then back to review.
-- `research_more` routes to another research pass, then planning, writing, and review.
+- `revise` routes to targeted revision and then Review if revision and total-call budgets remain.
+- `research_more` routes to focused research and then Planning, Writing, and Review if research and total-call budgets remain.
+- A requested loop that has reached its limit routes to the bounded outcome.
 
-Routing is deterministic application logic based on the validated review decision and state budgets. No separate LLM orchestrator decides graph transitions.
+Routing is deterministic application logic. No separate LLM orchestrator decides graph transitions.
 
-## Retry, revision, and limits
+## Budgets and limits
 
-Research retries should focus on unresolved questions when possible. Revision should apply specific review findings rather than restart the entire workflow by default. Configure maximum research passes, revision passes, total agent calls, and any relevant time/token/tool budgets. Exact defaults are Phase 3 implementation decisions and must be conservative and documented. All loops must terminate when a limit is reached.
+`WorkflowBudget` is Pydantic-validated and can be set in YAML under `workflow` or passed directly to `generate_article`. Initial defaults are two research passes, two revision passes, sixteen agent calls, four model requests per agent invocation, five tool calls per agent invocation, ten returned results per search call, a 120-second per-agent timeout, and a 600-second workflow-run timeout. `max_total_tokens` is optional and, when set, is passed as a remaining PydanticAI usage limit across calls. Limits must remain finite; invalid values are rejected during configuration validation.
 
-If a requested loop cannot continue because its limit is exhausted, return a visible bounded outcome with the latest artifacts and review, or raise a documented workflow exception if no valid result can be returned. Do not silently mark an unapproved draft as approved.
+A full first pass needs four agent calls, so `max_agent_calls` cannot be configured below four. A review decision that asks for another call after the call or token budget is exhausted ends with `budget_exhausted`. PydanticAI enforces per-invocation request, tool-call, and token limits; the injected search result count is capped; asyncio timeouts bound agent and full-run duration. A resumed invocation has a fresh wall-clock timeout, while saved call, loop, and token counters remain in checkpoint state.
+
+## Checkpoints and resumption
+
+Checkpointing is optional and supplied as a LangGraph `BaseCheckpointSaver`. When checkpointing is enabled, callers supply a stable `thread_id`. `build_article_workflow` can use LangGraph's `interrupt_before` for an application-controlled pause. `resume_article_workflow` continues that checkpoint under the same thread ID. The run stores its budget in checkpoint state; resumption reuses it and rejects a conflicting budget. The default package still works without any persistence service.
 
 ## Failure handling and observability
 
-Distinguish provider/tool failures, schema validation failures, exhausted budgets, and review outcomes. Retry only explicitly classified transient failures and only within limits. Log workflow/run identifiers, node, attempt, duration, and outcome; avoid logging credentials or sensitive prompt payloads by default. Preserve enough context to diagnose failures.
+Provider, tool, output-validation, usage-limit, and timeout failures propagate to the caller. Agent failures are logged with trace ID, node, global attempt number, elapsed time, and exception type; prompts, credentials, and source payloads are not logged. Completed calls produce `WorkflowTraceEvent` entries with node, attempt, outcome, duration, and reported token count. The returned result includes these events and aggregate counters.
 
-## Human review and checkpointing
+Transient failures are not automatically retried in this phase. A caller can resume a checkpointed failed run; retry classification and automatic recovery remain future work. Review-driven research and revision loops are always bounded by `WorkflowBudget`.
 
-Checkpointing is optional and supplied at the integration boundary. Future human-in-the-loop support can pause a run before finalization or after a review decision, accept structured feedback, and resume through LangGraph state. Human intervention must be explicit in state and trace data; it is not part of the initial foundation implementation.
+## Human review
+
+The Reviewer recommendation is currently model output and workflow routing follows it automatically when budgets permit. An application can pause a graph with LangGraph's checkpoint/interrupt support. A structured human feedback schema and human approval policy are future additions; a model recommendation does not represent human approval.

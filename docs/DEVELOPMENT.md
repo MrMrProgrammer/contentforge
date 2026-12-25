@@ -11,7 +11,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The project uses `pyproject.toml` as the single source for package and tool configuration. No external service, database, or API key is needed for the core checks. Install `.[openai]` to exercise the optional OpenAI SDK integration locally; its tests construct SDK models only and make no network calls. The article workflow integration test uses PydanticAI `TestModel` instances and an injected fake search capability. Keep local credentials outside tracked files and use environment variables or a secure configuration source for provider settings. Test custom endpoint forwarding with a fake or mocked integration so checks do not require a live provider.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. The project uses `pyproject.toml` as the single source for package and tool configuration. No external service, database, or API key is needed for the core checks. Install `.[openai]` alongside `.[dev]` to use the optional OpenAI SDK integration locally; its tests construct SDK models only and make no network calls. Article workflow integration tests use PydanticAI `TestModel` instances and an injected fake search capability. Optional checkpoint tests use LangGraph's in-memory saver and require no database. Keep local credentials outside tracked files and use environment variables or a secure configuration source for provider settings. Test custom endpoint forwarding with a fake or mocked integration so checks do not require a live provider.
 
 ## Quality commands
 
