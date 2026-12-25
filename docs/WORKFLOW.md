@@ -2,7 +2,7 @@
 
 ## Graph shape
 
-LangGraph owns workflow execution. In the planned article graph, agent nodes invoke PydanticAI agents and agents do not invoke one another. Pydantic schemas define each node's input/output boundary. The current Phase 1 skeleton only validates and prepares the request.
+LangGraph owns workflow execution. Each agent node invokes its PydanticAI agent and agents do not invoke one another. Pydantic schemas define each node's input/output boundary. The current graph executes the fixed Research → Planning → Writing → Review path.
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
     Limited --> End
 ```
 
-The diagram describes the planned article-generation graph. The current Phase 1 implementation has only a `prepare_request` node that validates the request and returns a `prepared` receipt; it does not run agents or generate an article.
+The straight-through path is implemented. The review decision branches in the diagram are planned for Phase 3; in Phase 2 the graph returns the review report without routing, retrying, or revising.
 
 ## Nodes and responsibilities
 
@@ -28,11 +28,11 @@ The diagram describes the planned article-generation graph. The current Phase 1 
 - **Planning:** combine the request and research report into a structured `ArticleOutline` with audience, objective, and section intent.
 - **Writing:** produce an `ArticleDraft` grounded in the outline and evidence. A revision call receives the review findings and revises targeted content.
 - **Review:** evaluate factual support, completeness, clarity, and writing quality. Return a `ReviewReport` and one of `approved`, `revise`, or `research_more`.
-- **Finalize:** expose the approved draft and relevant metadata as the workflow result. Exporting is a separate concern.
+- **Workflow result (Phase 2):** return the request, research report, outline, draft, and review report. A `revise` or `research_more` decision remains a recommendation and does not cause a loop yet. A finalization node that only exposes an approved draft is planned with Phase 3 routing.
 
 ## State and transitions
 
-Workflow state should contain the request; current research report; outline; current draft; latest review; research/revision counters; budget usage/remaining limits; and trace/run identifiers. Keep updates explicit and serializable when checkpointing is enabled. Nodes receive only the fields they require.
+Current workflow state contains the request, research report, outline, draft, and review. Future state should add research/revision counters, budget usage/remaining limits, and trace/run identifiers as Phase 3 capabilities are implemented. Keep updates explicit and serializable when checkpointing is enabled. Nodes receive only the fields they require.
 
 The fixed forward path is Research → Planning → Writing → Review. Review determines the next edge:
 
@@ -44,7 +44,7 @@ Routing is deterministic application logic based on the validated review decisio
 
 ## Retry, revision, and limits
 
-Research retries should focus on unresolved questions when possible. Revision should apply specific review findings rather than restart the entire workflow by default. Configure maximum research passes, revision passes, total agent calls, and any relevant time/token/tool budgets. Exact defaults are implementation decisions for Phase 1/3 and must be conservative and documented. All loops must terminate when a limit is reached.
+Research retries should focus on unresolved questions when possible. Revision should apply specific review findings rather than restart the entire workflow by default. Configure maximum research passes, revision passes, total agent calls, and any relevant time/token/tool budgets. Exact defaults are Phase 3 implementation decisions and must be conservative and documented. All loops must terminate when a limit is reached.
 
 If a requested loop cannot continue because its limit is exhausted, return a visible bounded outcome with the latest artifacts and review, or raise a documented workflow exception if no valid result can be returned. Do not silently mark an unapproved draft as approved.
 

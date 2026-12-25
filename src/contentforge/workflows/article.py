@@ -1,35 +1,95 @@
-"""Minimal LangGraph article workflow wiring; no generation logic yet."""
-
-from typing import cast
+"""Linear LangGraph article workflow: research, plan, write, and review."""
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from contentforge.schemas import ArticleRequest, WorkflowReceipt
+from contentforge.agents.article_team import ArticleAgents
+from contentforge.agents.researcher import ResearchDependencies, ResearchSearch
+from contentforge.schemas import (
+    ArticleRequest,
+    ArticleWorkflowResult,
+    PlanningInput,
+    ResearchInput,
+    ReviewingInput,
+    WritingInput,
+)
 from contentforge.workflows.state import ArticleWorkflowState
 
 
-def _prepare_request(state: ArticleWorkflowState) -> ArticleWorkflowState:
-    """Validate the request boundary and mark it ready for later workflow nodes."""
-    request = ArticleRequest.model_validate(state["request"])
-    return {"receipt": WorkflowReceipt(status="prepared", request=request)}
+def build_article_workflow(
+    agents: ArticleAgents,
+    *,
+    search: ResearchSearch,
+) -> CompiledStateGraph:
+    """Compile the fixed four-node article workflow.
 
-
-def build_article_workflow() -> CompiledStateGraph:
-    """Compile a deterministic single-node LangGraph workflow skeleton."""
+    The Reviewer decision is returned as data. Conditional routing and revision
+    loops are intentionally deferred to Phase 3.
+    """
     graph = StateGraph(ArticleWorkflowState)
-    graph.add_node("prepare_request", _prepare_request)
-    graph.add_edge(START, "prepare_request")
-    graph.add_edge("prepare_request", END)
+
+    async def research_node(state: ArticleWorkflowState) -> ArticleWorkflowState:
+        agent_input = ResearchInput(request=state["request"])
+        result = await agents.researcher.run(
+            agent_input.model_dump_json(),
+            deps=ResearchDependencies(search=search),
+        )
+        return {"research": result.output}
+
+    async def planning_node(state: ArticleWorkflowState) -> ArticleWorkflowState:
+        agent_input = PlanningInput(
+            request=state["request"],
+            research=state["research"],
+        )
+        result = await agents.planner.run(agent_input.model_dump_json())
+        return {"outline": result.output}
+
+    async def writing_node(state: ArticleWorkflowState) -> ArticleWorkflowState:
+        agent_input = WritingInput(
+            request=state["request"],
+            outline=state["outline"],
+            research=state["research"],
+        )
+        result = await agents.writer.run(agent_input.model_dump_json())
+        return {"draft": result.output}
+
+    async def review_node(state: ArticleWorkflowState) -> ArticleWorkflowState:
+        agent_input = ReviewingInput(
+            request=state["request"],
+            outline=state["outline"],
+            research=state["research"],
+            draft=state["draft"],
+        )
+        result = await agents.reviewer.run(agent_input.model_dump_json())
+        return {"review": result.output}
+
+    graph.add_node("research", research_node)
+    graph.add_node("planning", planning_node)
+    graph.add_node("writing", writing_node)
+    graph.add_node("review", review_node)
+    graph.add_edge(START, "research")
+    graph.add_edge("research", "planning")
+    graph.add_edge("planning", "writing")
+    graph.add_edge("writing", "review")
+    graph.add_edge("review", END)
     return graph.compile()
 
 
-async def prepare_article_request(request: ArticleRequest) -> WorkflowReceipt:
-    """Run the graph skeleton and return its preparation receipt.
-
-    This function validates workflow wiring only. It does not call an LLM or
-    claim that an article has been researched, written, or reviewed.
-    """
-    graph = build_article_workflow()
+async def generate_article(
+    request: ArticleRequest,
+    *,
+    agents: ArticleAgents,
+    search: ResearchSearch,
+) -> ArticleWorkflowResult:
+    """Run one research-to-review pass and return all structured artifacts."""
+    graph = build_article_workflow(agents, search=search)
     result = await graph.ainvoke({"request": request})
-    return cast(WorkflowReceipt, result["receipt"])
+    return ArticleWorkflowResult.model_validate(
+        {
+            "request": request,
+            "research": result["research"],
+            "outline": result["outline"],
+            "draft": result["draft"],
+            "review": result["review"],
+        }
+    )

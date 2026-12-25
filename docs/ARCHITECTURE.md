@@ -44,7 +44,7 @@ All handoffs use Pydantic models. Agents do not call each other. LangGraph invok
 
 ## Workflow and state
 
-The graph begins with research, then planning, writing, and review. A review decision routes to finalization, targeted revision, or bounded additional research. State should retain the request, current research report, outline, draft, latest review, counters, budget accounting, and trace identifiers required for the run. Nodes should return focused updates rather than mutate hidden global state.
+The implemented graph runs research, planning, writing, and review in a fixed sequence. The Reviewer returns a decision, but the Phase 2 graph returns that report without conditional routing. Phase 3 will route to finalization, targeted revision, or bounded additional research. State should retain the request, current research report, outline, draft, latest review, counters, budget accounting, and trace identifiers required for the run. Nodes should return focused updates rather than mutate hidden global state.
 
 Counters and execution budgets are explicit configuration. Every loop has a finite limit; exhausted limits produce a visible terminal outcome or an explicit failure, never an implicit infinite retry. The detailed graph contract is in [WORKFLOW.md](WORKFLOW.md).
 

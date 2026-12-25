@@ -4,11 +4,13 @@ Phases are sequential: each phase depends on acceptance of the preceding phase. 
 
 ## Phase 0 — Project Foundation
 
+**Status:** Completed as the foundation baseline.
+
 **Objectives:** Establish package metadata, project documentation, engineering rules, and the smallest useful test setup.
 
 **Deliverables:** `pyproject.toml`; package initializer; docs for architecture, development, agents, workflow, decisions, and roadmap; baseline package smoke test.
 
-**Acceptance criteria:** Package metadata parses and builds; development tools are configured; package imports; the foundation test passes; documentation agrees that runtime capabilities are not implemented.
+**Acceptance criteria:** Package metadata parses and builds; development tools are configured; package imports; the foundation test passes; documentation accurately described the foundation-only scope at the end of Phase 0.
 
 **Dependencies:** None.
 
@@ -26,11 +28,13 @@ Phases are sequential: each phase depends on acceptance of the preceding phase. 
 
 ## Phase 2 — Article Generation
 
+**Status:** Implemented with a linear workflow and injected research search capability; review recommendations are returned without routing.
+
 **Objectives:** Deliver the first useful end-to-end article flow.
 
 **Deliverables:** Researcher, Planner, Writer, and Reviewer agents; validated research, outline, draft, and review contracts; English and Persian content handling; initial article outputs.
 
-**Acceptance criteria:** An injected fake provider can exercise the complete flow; outputs satisfy schemas; each agent has one documented responsibility; language behavior and unsupported evidence are represented explicitly.
+**Acceptance criteria:** An injected fake provider exercises the complete flow; outputs satisfy schemas; each agent has one documented responsibility; English and Persian language instructions are included; evidence references and unsupported claims are represented explicitly. The initial implementation satisfies these criteria; review routing and loops remain in Phase 3.
 
 **Dependencies:** Phase 1.
 

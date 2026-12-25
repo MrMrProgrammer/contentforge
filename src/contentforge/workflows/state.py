@@ -1,12 +1,21 @@
-"""Typed state for the initial article workflow skeleton."""
+"""Typed state for the linear article workflow."""
 
 from typing import TypedDict
 
-from contentforge.schemas import ArticleRequest, WorkflowReceipt
+from contentforge.schemas import (
+    ArticleDraft,
+    ArticleOutline,
+    ArticleRequest,
+    ResearchReport,
+    ReviewReport,
+)
 
 
 class ArticleWorkflowState(TypedDict, total=False):
-    """Minimal request and result state for the Phase 1 graph."""
+    """Artifacts passed forward between article workflow nodes."""
 
     request: ArticleRequest
-    receipt: WorkflowReceipt
+    research: ResearchReport
+    outline: ArticleOutline
+    draft: ArticleDraft
+    review: ReviewReport

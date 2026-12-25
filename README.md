@@ -1,6 +1,6 @@
 # ContentForge
 
-ContentForge is a planned, extensible Python package for producing researched, structured articles through a bounded multi-agent workflow. It is designed as a reusable library for Python applications, not as a web application or a generic agent framework.
+ContentForge is an extensible Python package for producing researched, structured articles through a bounded multi-agent workflow. It is designed as a reusable library for Python applications, not as a web application or a generic agent framework.
 
 ## Goals
 
@@ -13,13 +13,13 @@ ContentForge is a planned, extensible Python package for producing researched, s
 
 PydanticAI will run the specialized agents and validate their outputs. LangGraph will manage workflow state, node transitions, conditional routing, bounded retry/revision cycles, and checkpoint integration. Pydantic v2 models will define requests, agent contracts, article data, and validated configuration. Provider integrations describe SDK/API compatibility; named provider instances hold connection settings such as credentials and `base_url`. Multiple instances may use the same integration with different endpoints. ContentForge will own article-domain behavior; it will not duplicate framework features.
 
-The initial workflow is Research → Planning → Writing → Review. A reviewer can approve, request revision, or request more research. The workflow, not an LLM-based orchestrator agent, makes and enforces the routing decisions.
+The implemented workflow is Research → Planning → Writing → Review. The Reviewer returns an `approved`, `revise`, or `research_more` recommendation, but the current linear graph returns that review without routing or retrying. Phase 3 adds bounded conditional routing; LangGraph, not an LLM-based orchestrator agent, will make those routing decisions.
 
 ## Provider endpoints
 
 Provider connection settings are separate from agent settings. Each agent selects a named provider instance and configures its own model. A provider instance selects an integration (the SDK or API compatibility used to communicate) and may set its own credentials and `base_url`. This allows multiple OpenAI integration instances to target the official API, an OpenAI-compatible gateway, or a self-hosted service.
 
-The YAML below is illustrative and does not define an implemented API contract. Environment-variable interpolation and provider configuration are planned, not available in the current package.
+The YAML below is illustrative and does not define a stable public API contract. The initial loader supports whole-value environment placeholders for credentials.
 
 ```yaml
 providers:
@@ -60,7 +60,7 @@ When `base_url` is omitted, the selected integration should use its SDK's defaul
 
 ## Status
 
-**Core integration scaffold.** The package now includes initial request/workflow schemas, validated YAML configuration, explicit PydanticAI model/agent construction, and a one-node LangGraph workflow skeleton. The researcher, planner, writer, and reviewer agents and article-generation behavior are not implemented yet.
+**Article generation foundation.** The package now includes validated request, research, outline, draft, and review contracts; four PydanticAI role agents; YAML provider configuration; an injected research-search capability; and a linear LangGraph workflow through review. Agent instructions support English and Persian. Conditional review routing, revision/research loops, and built-in search integrations are not implemented yet.
 
 ## Planned usage
 
