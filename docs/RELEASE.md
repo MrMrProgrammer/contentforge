@@ -12,6 +12,17 @@ ContentForge has not published a release. This checklist describes the repositor
 6. Install the wheel in a clean environment and run the package import smoke check. For a provider integration, construct its SDK model with a fake key and do not send a request.
 7. Review generated package contents for secrets, local files, and missing documentation.
 
+## Repository release script
+
+After the license and versioned changelog entry are in place, run:
+
+```bash
+./scripts/publish_pypi.sh --dry-run
+./scripts/publish_pypi.sh
+```
+
+The script builds a fresh wheel and source distribution in a temporary directory, validates both with Twine, then uploads directly to the official PyPI endpoint. It prompts for a PyPI API token without echoing it and does not read the TestPyPI configuration. `TWINE_PASSWORD` can be supplied by a protected secret manager instead. The script refuses to publish until `pyproject.toml` declares a license, a `LICENSE*` or `COPYING*` file exists, and the changelog has a dated section for the current package version. `--dry-run` performs the release checks but skips authentication and upload.
+
 ## Versioning and publication
 
 Use PEP 440-compatible versions and semantic versioning intent: increment the patch for compatible fixes, minor for compatible additions, and major for breaking public contract changes. Until `1.0.0`, document that public APIs may change and keep the changelog explicit about migration impact.

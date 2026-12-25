@@ -113,7 +113,7 @@ mypy
 pytest
 ```
 
-See [Development](docs/DEVELOPMENT.md), [Architecture](docs/ARCHITECTURE.md), the [evaluation guide](docs/EVALUATION.md), the [release checklist](docs/RELEASE.md), and the [Roadmap](docs/ROADMAP.md).
+See [Development](docs/DEVELOPMENT.md), [Architecture](docs/ARCHITECTURE.md), the [evaluation guide](docs/EVALUATION.md), the [release checklist](docs/RELEASE.md), and the [Roadmap](docs/ROADMAP.md). Once release prerequisites are met, `./scripts/publish_pypi.sh` builds, validates, and uploads directly to PyPI.
 
 The runnable integration example is in [`examples/`](examples/). Set provider model names and provide `OPENAI_API_KEY` and `TAVILY_API_KEY` before running it. It makes provider and search requests that may be billable.
 
